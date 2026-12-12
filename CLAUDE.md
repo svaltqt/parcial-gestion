@@ -32,7 +32,8 @@ En CI (`.github/workflows/playwright.yml`, push o PR a `main`/`master`) se ejecu
 
 Se sigue el patrón Page Object Model (POM) con fixtures propios:
 
-- **`pages/`**: una clase por página de la aplicación. Cada clase encapsula los localizadores y las acciones.
+- **`pages/`**: una clase por página de la aplicación. **Los selectores y las acciones (incluido `goto`) van solo aquí**: los specs nunca usan `page.goto`, `page.getBy*` ni `page.locator`, solo los locators y métodos de las clases. `BasePage` tiene lo común a todas las páginas: el menú, el ícono del carrito (`iconoCarrito`) y el mensaje emergente (`mensaje`, `role="alert"`). Cada clase nueva se expone como fixture en `sesion.fixture.ts`.
+- **`data/`**: datos de prueba (productos, precios y textos esperados), así no se repiten en los specs.
 - **`fixtures/`**: extiende `test` de `@playwright/test` con `test.extend` para inyectar los page objects y los datos (usuario, carrito) en cada test. Los specs deben importar `test` y `expect` desde aquí, no desde `@playwright/test`.
 - **`tests/`**: los specs. Es el `testDir` de `playwright.config.ts`.
 
@@ -44,6 +45,7 @@ Diferencias con el sitio normal que afectan al código:
 
 - **Rutas con `#`**: `/#/auth/login`, `/#/account`, etc. Un `page.goto('/auth/login')` deja la página en blanco.
 - **Registro (`POST /users/register`)**: la dirección va plana (`address`, `city`, `state`, `country`, `postcode`) y `last_name` solo admite letras.
+- **Abre los productos desde el listado** (`homePage.abrirProducto(nombre)`), no con `goto("/#/product/{id}")`: si se va directo de un producto a otro, solo cambia el `#` y la página sigue mostrando el anterior.
 - **Después del login**, el menú del usuario muestra "User Data not found" y no tiene `data-test="nav-menu"`. Para confirmar la sesión, verifica la URL `#/account` y el título "My account".
 - Los elementos usan `data-test`, por eso la config pone `testIdAttribute: 'data-test'` y se localizan con `getByTestId`.
 
@@ -54,7 +56,7 @@ Los fixtures están en dos archivos y `fixtures/index.ts` los exporta juntos:
 
 Puntos a tener en cuenta, tomados de las respuestas del examen:
 
-- `bloque2.md` se escribió con **supuestos del PO** (límite de 10, producto de $9.99, etc.) que el sitio real no cumple. Los tests automatizados deben usar los **valores reales** de la sección siguiente, no los de `bloque2.md`. Centralízalos (por ejemplo, en un archivo de datos) para poder cambiarlos fácilmente.
+- `bloque2.md` se escribió con **supuestos del PO** (límite de 10, producto de $9.99, etc.) que el sitio real no cumple. Los tests automatizados deben usar los **valores reales** de la sección siguiente, no los de `bloque2.md`. Están centralizados en `data/productos.ts`.
 - Nombra o etiqueta cada test con su ID (`CP-0X`) para mantener la trazabilidad con la matriz de `bloque2.md`.
 
 ## Validación de `bloque2.md` contra practicesoftwaretesting.com
@@ -62,6 +64,10 @@ Puntos a tener en cuenta, tomados de las respuestas del examen:
 Revisado el 2026-12-12 en el **sitio normal** (practicesoftwaretesting.com), antes de pasar a with-bugs. Sirve como **comportamiento esperado**: si with-bugs hace otra cosa, es un candidato a bug. Los selectores, IDs y rutas de with-bugs pueden ser distintos (por ejemplo, IDs numéricos y rutas con `#`), así que comprueba cada uno en with-bugs antes de usarlo. El sitio es un demo compartido y sus datos pueden cambiar.
 
 Bugs ya vistos en with-bugs: la API de registro **devuelve el hash de la contraseña** en la respuesta; el menú del usuario dice "User Data not found"; y el menú de navegación muestra "UNDEFINED" y "Contakt", con el enlace "Home" apuntando a `#/contact`.
+
+Casos automatizados en `tests/carrito.spec.ts`: **CP-03 y CP-06**. Usan `expect.soft` para que un fallo no corte el test y el reporte muestre todos los defectos. En with-bugs **fallan a propósito**, por dos bugs:
+- **CP-03 / CA3**: al agregar al carrito aparece la alerta roja "Oeps, something went wrong." en lugar de "Product added to shopping cart.", aunque el producto sí se agrega.
+- **CP-06 / CA5**: el subtotal de cada línea del carrito (`line-price`) muestra **$00.00**. El precio unitario y el total ($37.47) son correctos.
 
 ### Supuestos y datos de prueba
 

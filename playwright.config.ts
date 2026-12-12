@@ -27,6 +27,8 @@ export default defineConfig({
     /* Toolshop marca sus elementos con data-test, no data-testid. */
     testIdAttribute: 'data-test',
     trace: 'on-first-retry',
+    /* SLOWMO=800 espera 800 ms entre acciones, para ver el navegador con --headed. */
+    launchOptions: { slowMo: Number(process.env.SLOWMO ?? 0) },
   },
 
   /* Configure projects for major browsers */

@@ -1,17 +1,18 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { BasePage } from './BasePage';
+import { AccountPage } from './AccountPage';
 
 /** Página de inicio de sesión de Toolshop with-bugs (rutas con #: /#/auth/login). */
-export class LoginPage {
+export class LoginPage extends BasePage {
   readonly email: Locator;
   readonly password: Locator;
   readonly botonIngresar: Locator;
-  readonly tituloMiCuenta: Locator;
 
-  constructor(readonly page: Page) {
+  constructor(page: Page) {
+    super(page);
     this.email = page.getByTestId('email');
     this.password = page.getByTestId('password');
     this.botonIngresar = page.getByTestId('login-submit');
-    this.tituloMiCuenta = page.getByRole('heading', { name: 'My account' });
   }
 
   async goto() {
@@ -28,6 +29,6 @@ export class LoginPage {
     await this.password.fill(password);
     await this.botonIngresar.click();
     await expect(this.page).toHaveURL(/#\/account/);
-    await expect(this.tituloMiCuenta).toBeVisible();
+    await expect(new AccountPage(this.page).titulo).toBeVisible();
   }
 }
