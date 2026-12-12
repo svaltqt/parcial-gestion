@@ -1,12 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
-/**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
- */
-// import dotenv from 'dotenv';
-// import path from 'path';
-// dotenv.config({ path: path.resolve(__dirname, '.env') });
+import { existsSync } from 'node:fs';
+
+/* Carga las variables de .env (no se sube a git; ver .env.example). En CI no existe. */
+if (existsSync('.env')) process.loadEnvFile('.env');
 
 /**
  * See https://playwright.dev/docs/test-configuration.
@@ -25,7 +22,8 @@ export default defineConfig({
   reporter: 'html',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
-    baseURL: process.env.BASE_URL ?? 'https://practicesoftwaretesting.com',
+    /* Bloque 2 se prueba en la versión con bugs de Toolshop. */
+    baseURL: process.env.BASE_URL ?? 'https://with-bugs.practicesoftwaretesting.com',
     /* Toolshop marca sus elementos con data-test, no data-testid. */
     testIdAttribute: 'data-test',
     trace: 'on-first-retry',

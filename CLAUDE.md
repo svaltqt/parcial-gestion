@@ -16,6 +16,7 @@ Escribe en español todo el contenido dirigido al usuario: respuestas, nombres d
 `package.json` no define scripts. Usa `npx` directamente:
 
 ```bash
+cp .env.example .env                     # variables locales (.env está en .gitignore)
 npm ci                                   # instalar dependencias
 npx playwright install --with-deps chromium   # instalar el navegador
 npx playwright test                      # todas las pruebas (solo hay proyecto chromium)
@@ -35,11 +36,20 @@ Se sigue el patrón Page Object Model (POM) con fixtures propios:
 - **`fixtures/`**: extiende `test` de `@playwright/test` con `test.extend` para inyectar los page objects y los datos (usuario, carrito) en cada test. Los specs deben importar `test` y `expect` desde aquí, no desde `@playwright/test`.
 - **`tests/`**: los specs. Es el `testDir` de `playwright.config.ts`.
 
-La app es Toolshop: la web está en `https://practicesoftwaretesting.com` (`baseURL`, se cambia con `BASE_URL`) y la API en `https://api.practicesoftwaretesting.com` (se cambia con `API_URL`). Sus elementos usan `data-test`, por eso la config pone `testIdAttribute: 'data-test'` y se localizan con `getByTestId`.
+### Sitio bajo prueba: Toolshop **with-bugs**
+
+Las pruebas del bloque 2 se ejecutan contra la versión con bugs intencionales: web `https://with-bugs.practicesoftwaretesting.com` y API `https://api-with-bugs.practicesoftwaretesting.com`. `playwright.config.ts` carga `.env` con `process.loadEnvFile` (Node 24, sin `dotenv`). Las variables son `BASE_URL`, `API_URL` y `QA_PASSWORD`; el código usa estos dos sitios por defecto, para CI. **No escribas credenciales en el código**: van en `.env`, y `.env.example` es la plantilla que sí se sube.
+
+Diferencias con el sitio normal que afectan al código:
+
+- **Rutas con `#`**: `/#/auth/login`, `/#/account`, etc. Un `page.goto('/auth/login')` deja la página en blanco.
+- **Registro (`POST /users/register`)**: la dirección va plana (`address`, `city`, `state`, `country`, `postcode`) y `last_name` solo admite letras.
+- **Después del login**, el menú del usuario muestra "User Data not found" y no tiene `data-test="nav-menu"`. Para confirmar la sesión, verifica la URL `#/account` y el título "My account".
+- Los elementos usan `data-test`, por eso la config pone `testIdAttribute: 'data-test'` y se localizan con `getByTestId`.
 
 Los fixtures están en dos archivos y `fixtures/index.ts` los exporta juntos:
 
-- **`user`** (`usuario.fixture.ts`): registra un cliente nuevo y único por test con `POST /users/register`. Esto evita que los tests en paralelo (`fullyParallel: true`) compartan una cuenta, como se explica en `bloque1.md`. La API solo deja borrar usuarios a un admin, así que no se borran al terminar. La contraseña sale de `QA_PASSWORD` o se genera.
+- **`user`** (`usuario.fixture.ts`): registra un cliente nuevo con correo único por test. Esto evita que los tests en paralelo (`fullyParallel: true`) compartan una cuenta, como se explica en `bloque1.md`. Los usuarios no se borran al terminar, porque la API solo deja borrarlos a un admin. La contraseña sale de `QA_PASSWORD` y, si está vacía, se genera.
 - **`sesion`** (`sesion.fixture.ts`, `auto: true`): extiende el de usuario e inicia sesión con `user` por el formulario (`LoginPage`) antes de cada test que importe desde `fixtures`. Para empezar sin sesión, usa `test.use({ autenticado: false })`.
 
 Puntos a tener en cuenta, tomados de las respuestas del examen:
@@ -49,7 +59,9 @@ Puntos a tener en cuenta, tomados de las respuestas del examen:
 
 ## Validación de `bloque2.md` contra practicesoftwaretesting.com
 
-Revisado el 2026-12-12 en el sitio y la API reales. El sitio es un demo compartido: sus datos pueden cambiar, así que vuelve a comprobar si un test falla por datos.
+Revisado el 2026-12-12 en el **sitio normal** (practicesoftwaretesting.com), antes de pasar a with-bugs. Sirve como **comportamiento esperado**: si with-bugs hace otra cosa, es un candidato a bug. Los selectores, IDs y rutas de with-bugs pueden ser distintos (por ejemplo, IDs numéricos y rutas con `#`), así que comprueba cada uno en with-bugs antes de usarlo. El sitio es un demo compartido y sus datos pueden cambiar.
+
+Bugs ya vistos en with-bugs: la API de registro **devuelve el hash de la contraseña** en la respuesta; el menú del usuario dice "User Data not found"; y el menú de navegación muestra "UNDEFINED" y "Contakt", con el enlace "Home" apuntando a `#/contact`.
 
 ### Supuestos y datos de prueba
 

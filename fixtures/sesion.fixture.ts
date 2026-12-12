@@ -20,7 +20,7 @@ export const test = usuarioTest.extend<SesionFixtures>({
   sesion: [
     async ({ autenticado, user, loginPage }, use) => {
       if (autenticado) {
-        await loginPage.login(user.email, user.password, `${user.nombre} ${user.apellido}`);
+        await loginPage.login(user.email, user.password);
       }
       await use();
     },
